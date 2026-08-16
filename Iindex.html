@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقعي - مكتبة الأنمي</title>
+    <style>
+        :root {
+            --primary-color: #0088cc;
+            --primary-hover: #006699;
+            --bg-color: #ffffff;
+            --card-bg: #ffffff;
+            --text-color: #000000;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffb703;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 10px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        #adminPage, #authPage, #changePassPage { display: none; }
+
+        /* شريط المستخدم */
+        .user-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f9f9f9;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 2px solid #000;
+            margin-bottom: 20px;
+        }
+
+        /* صندوق الإحصائيات */
+        .stats-box {
+            background: #eafaf1;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 2px solid var(--success-color);
+            display: none;
+        }
+
+        .stats-box p { margin: 4px 0; }
+
+        /* شبكة أفقية ثابتة من 3 أعمدة */
+        .anime-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* تصميم البطاقة الطولية النحيفة للغاية بحدود سوداء سميكة */
+        .anime-card {
+            background-color: var(--card-bg);
+            padding: 6px;
+            border: 4px solid #000;
+            border-radius: 0px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        /* الصورة الطويلة لتشغل الجزء العلوي بالكامل */
+        .anime-img {
+            width: 100%;
+            aspect-ratio: 1 / 2.2;
+            object-fit: cover;
+            border: 2px solid #000;
+            background-color: #eee;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+        }
+
+        .anime-info { 
+            width: 100%; 
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+
+        .anime-title { 
+            font-size: 14px; 
+            font-weight: bold; 
+            color: #000; 
+            margin-bottom: 4px; 
+            width: 100%;
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .anime-details { 
+            font-size: 11px; 
+            color: #000; 
+            line-height: 1.4; 
+            margin-bottom: 6px;
+            text-align: right;
+            width: 100%;
+        }
+
+        /* الأزرار */
+        button {
+            border: 1px solid #000;
+            border-radius: 4px;
+            padding: 6px 4px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .want-btn { background-color: var(--success-color); color: white; width: 100%; }
+        .undo-btn { background-color: var(--danger-color); color: white; width: 100%; }
+        .edit-btn { background-color: var(--warning-color); color: #000; flex: 1; }
+        .delete-btn { background-color: var(--danger-color); color: white; flex: 1; }
+        .cancel-btn { background-color: #777; color: white; display: none; }
+
+        .actions-btn { display: flex; gap: 4px; width: 100%; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; text-align: right; }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="password"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .radio-group { display: flex; gap: 20px; align-items: center; margin-top: 5px; }
+
+        .auth-box {
+            max-width: 350px;
+            margin: 40px auto;
+            padding: 25px;
+            background: var(--card-bg);
+            border: 2px solid #000;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: var(--card-bg);
+            border: 1px solid #000;
+        }
+
+        th, td { padding: 8px; text-align: center; border: 1px solid #ccc; font-size: 13px; }
+        th { background-color: #f1f3f5; color: #000; }
+
+        hr { border: none; border-top: 1px solid #e0e0e0; margin: 25px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainPage">
+        <div id="userBar" class="user-bar">
+            <div id="loggedInSection" style="display: none; align-items: center; width: 100%; justify-content: space-between;">
+                <span>مرحباً، <b id="currentUserDisplay"></b></span>
+                <div>
+                    <button id="myListBtn" class="btn-primary" onclick="toggleMyList()">قائمتي</button>
+                    <button class="edit-btn" onclick="showChangePassPage()" style="flex: none;">تغيير كلمة المرور</button>
+                    <button class="delete-btn" onclick="logoutUser()" style="flex: none;">خروج</button>
+                </div>
+            </div>
+            <div id="guestSection" style="display: none; width: 100%; text-align: left;">
+                <button class="btn-primary" onclick="showAuthPage()">تسجيل الدخول</button>
+            </div>
+        </div>
+
+        <div id="statsBox" class="stats-box">
+            <p id="statsCount" style="font-weight: bold;"></p>
+            <p id="statsTotal" style="font-weight: bold; color: #2e7d32;"></p>
+            <p id="statsS" style="font-size: 0.9em; color: #555;"></p>
+            <p id="statsF" style="font-size: 0.9em; color: #555;"></p>
+        </div>
+
+        <h2>قائمة الأنمي</h2>
+        <div id="announcementBox">
+            <div id="visitorNewsList" class="anime-grid">لا توجد أنميات حالياً.</div>
+        </div>
+        <br>
+        <button id="adminBtn" onclick="openAdminPanel()" style="background-color: #6c757d; color: white;">لوحة الأدمن</button>
+    </div>
+
+    <!-- نافذة التسجيل -->
+    <div id="authPage">
+        <div class="auth-box">
+            <h3 id="authTitle" style="margin-top: 0;">تسجيل الدخول / إنشاء حساب</h3>
+            <div class="form-group"><label>اسم المستخدم:</label><input type="text" id="authUsername"></div>
+            <div class="form-group"><label>كلمة المرور:</label><input type="password" id="authPin"></div>
+            <button id="authSubmitBtn" class="btn-primary" onclick="handleAuth()" style="width: 100%; padding: 10px;">دخول</button>
+            <br><br>
+            <button onclick="closeAuth()" style="background: none; border: none; color: #666; text-decoration: underline; cursor: pointer;">إلغاء</button>
+        </div>
+    </div>
+
+    <!-- نافذة تغيير كلمة المرور -->
+    <div id="changePassPage">
+        <div class="auth-box">
+            <h3 style="margin-top: 0;">تغيير كلمة المرور</h3>
+            <div class="form-group">
+                <label>اكتب كلمة المرور القديمة:</label>
+                <input type="password" id="oldPassword">
+            </div>
+            <div class="form-group">
+                <label>اكتب كلمة المرور الجديدة:</label>
+                <input type="password" id="newPassword">
+            </div>
+            <div class="form-group">
+                <label>اكتب كلمة المرور الجديدة مجددًا:</label>
+                <input type="password" id="confirmNewPassword">
+            </div>
+            <button class="btn-primary" onclick="handleChangePassword()" style="width: 100%; padding: 10px;">حفظ كلمة المرور الجديد</button>
+            <br><br>
+            <button onclick="closeChangePassPage()" style="background: none; border: none; color: #666; text-decoration: underline; cursor: pointer;">إلغاء</button>
+        </div>
+    </div>
+
+    <div class="container" id="adminPage">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3>لوحة تحكم الأدمن</h3>
+            <button id="logoutBtn" onclick="closeAdminPanel()" class="delete-btn" style="flex: none;">خروج من الأدمن</button>
+        </div>
+        <hr>
+        
+        <h3>إضافة / تعديل أنمي</h3>
+        <div class="form-group"><label>صورة الأنمي:</label><input type="file" id="animeImage" accept="image/*" onchange="handleImageUpload(event)"></div>
+        <div class="form-group"><label>اسم الأنمي:</label><input type="text" id="animeName"></div>
+        <div class="form-group"><label>عدد المواسم:</label><input type="text" id="animeSeasons"></div>
+        <div class="form-group"><label>المساحة (GB):</label><input type="number" id="animeSize"></div>
+        <div class="form-group">
+            <label>مكان التخزين:</label>
+            <div class="radio-group">
+                <label><input type="radio" name="sofOption" id="sofSd" value="Sd card" checked> SD Card</label>
+                <label><input type="radio" name="sofOption" id="sofFlash" value="Flashcard"> Flashcard</label>
+            </div>
+        </div>
+        <button id="publishBtn" onclick="saveAnime()" class="btn-primary">إضافة الأنمي</button>
+        <button id="cancelEditBtn" onclick="resetAdminForm()" class="cancel-btn">إلغاء التعديل</button>
+        
+        <div id="adminNewsList" class="anime-grid" style="margin-top: 20px;"></div>
+        
+        <hr>
+        <h3>إدارة المستخدمين</h3>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>المستخدم</th>
+                    <th>عدد الطلبات</th>
+                    <th>إجراء</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const PASSCODE = "1234";
+        let animeArray = JSON.parse(localStorage.getItem("siteAnimeList")) || [];
+        let usersDB = JSON.parse(localStorage.getItem("siteUsersDB")) || {};
+        let loggedInUser = localStorage.getItem("loggedInUser") || null;
+        
+        let pendingAnimeIndex = null;
+        let editIndex = null;
+        let isShowingMyList = false;
+        let currentImageBase64 = "";
+
+        window.onload = function() { updateUI(); };
+
+        function updateUI() {
+            const loggedInSection = document.getElementById("loggedInSection");
+            const guestSection = document.getElementById("guestSection");
+
+            if (loggedInUser && usersDB[loggedInUser]) {
+                loggedInSection.style.display = "flex";
+                guestSection.style.display = "none";
+                document.getElementById("currentUserDisplay").innerText = loggedInUser;
+                calculateStats();
+            } else {
+                loggedInSection.style.display = "none";
+                guestSection.style.display = "block";
+                document.getElementById("statsBox").style.display = "none";
+                isShowingMyList = false;
+            }
+            renderAnimeList();
+            renderUsersTable();
+        }
+
+        function calculateStats() {
+            if (!loggedInUser || !usersDB[loggedInUser]) return;
+            let userRequests = usersDB[loggedInUser].requests || [];
+            let count = userRequests.length;
+            let totalS = 0, totalF = 0;
+
+            animeArray.forEach(anime => {
+                if (userRequests.includes(anime.name)) {
+                    let size = parseFloat(anime.size) || 0;
+                    if (anime.sof === "Sd card") totalS += size;
+                    else totalF += size;
+                }
+            });
+
+            document.getElementById("statsCount").innerText = "أريدها: " + count;
+            document.getElementById("statsTotal").innerText = "المساحة التي عليك تركها هي: " + (totalS + totalF).toFixed(1) + " GB";
+            document.getElementById("statsS").innerText = "مجموع S: " + totalS.toFixed(1) + " GB";
+            document.getElementById("statsF").innerText = "مجموع F: " + totalF.toFixed(1) + " GB";
+            document.getElementById("statsBox").style.display = "block";
+        }
+
+        function renderUsersTable() {
+            let tbody = document.getElementById("usersTableBody");
+            if (!tbody) return;
+            tbody.innerHTML = "";
+            for (let user in usersDB) {
+                let reqLen = usersDB[user].requests ? usersDB[user].requests.length : 0;
+                let row = `<tr>
+                    <td><b>${user}</b></td>
+                    <td>${reqLen}</td>
+                    <td><button onclick="deleteUser('${user}')" class="delete-btn" style="padding: 4px 8px; font-size: 11px; width: auto;">حذف</button></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            }
+        }
+
+        function deleteUser(username) {
+            if (confirm("هل أنت متأكد من حذف حساب " + username + "؟ سيتم إزالة جميع طلباته.")) {
+                delete usersDB[username];
+                
+                if (loggedInUser === username) {
+                    loggedInUser = null;
+                    localStorage.removeItem("loggedInUser");
+                }
+
+                localStorage.setItem("siteUsersDB", JSON.stringify(usersDB));
+                
+                animeArray.forEach(anime => {
+                    anime.requests = 0;
+                    for (let u in usersDB) {
+                        if (usersDB[u].requests && usersDB[u].requests.includes(anime.name)) {
+                            anime.requests++;
+                        }
+                    }
+                });
+                localStorage.setItem("siteAnimeList", JSON.stringify(animeArray));
+                
+                updateUI();
+            }
+        }
+
+        function toggleMyList() {
+            isShowingMyList = !isShowingMyList;
+            document.getElementById("myListBtn").innerText = isShowingMyList ? "عرض الكل" : "قائمتي";
+            renderAnimeList();
+        }
+
+        function renderAnimeList() {
+            let visitorHTML = "";
+            let adminHTML = "";
+
+            animeArray.forEach((item, index) => {
+                let userRequests = (loggedInUser && usersDB[loggedInUser]) ? (usersDB[loggedInUser].requests || []) : [];
+                const isRequested = userRequests.includes(item.name);
+                if (isShowingMyList && !isRequested) return;
+
+                const imgTag = item.image ? `<img src="${item.image}" class="anime-img">` : '<div class="anime-img"></div>';
+                const storageCode = (item.sof === "Sd card") ? "S" : "F";
+                const requests = item.requests || 0;
+                
+                const actionButton = isRequested 
+                    ? `<button class="undo-btn" onclick="handleAnimeClick(${index})">تراجع</button>`
+                    : `<button class="want-btn" onclick="handleAnimeClick(${index})">أريده</button>`;
+
+                visitorHTML += `<div class="anime-card">${imgTag}<div class="anime-info"><div class="anime-title">${item.name}</div><div class="anime-details">المواسم: ${item.seasons}<br>المساحة: ${item.size}GB<br>التخزين: ${storageCode}</div>${actionButton}</div></div>`;
+                
+                adminHTML += `<div class="anime-card">${imgTag}<div class="anime-info"><div class="anime-title">${item.name}</div><div class="anime-details">المواسم: ${item.seasons}<br>المساحة: ${item.size}GB<br>التخزين: ${storageCode}<br>الطلبات: <strong>${requests}</strong></div><div class="actions-btn"><button class="edit-btn" onclick="startEditAnime(${index})">تعديل</button><button class="delete-btn" onclick="deleteSingleAnime(${index})">حذف</button></div></div></div>`;
+            });
+
+            document.getElementById("visitorNewsList").innerHTML = visitorHTML || "لا توجد أنميات حالياً.";
+            document.getElementById("adminNewsList").innerHTML = adminHTML;
+        }
+
+        function handleAnimeClick(index) {
+            if (!loggedInUser || !usersDB[loggedInUser]) {
+                pendingAnimeIndex = index;
+                showAuthPage();
+            } else {
+                toggleRequest(index);
+            }
+        }
+
+        function toggleRequest(index) {
+            let anime = animeArray[index];
+            if (!anime) return;
+            
+            let userRequests = usersDB[loggedInUser].requests || [];
+            let reqIndex = userRequests.indexOf(anime.name);
+
+            if (reqIndex > -1) {
+                userRequests.splice(reqIndex, 1);
+                anime.requests = Math.max(0, (anime.requests || 1) - 1);
+            } else {
+                userRequests.push(anime.name);
+                anime.requests = (anime.requests || 0) + 1;
+            }
+
+            usersDB[loggedInUser].requests = userRequests;
+            localStorage.setItem("siteUsersDB", JSON.stringify(usersDB));
+            localStorage.setItem("siteAnimeList", JSON.stringify(animeArray));
+            updateUI();
+        }
+
+        function showAuthPage() {
+            document.getElementById("mainPage").style.display = "none";
+            document.getElementById("authPage").style.display = "block";
+        }
+
+        function handleAuth() {
+            const user = document.getElementById("authUsername").value.trim();
+            const pin = document.getElementById("authPin").value;
+            
+            if (!user || !pin) { 
+                alert("يرجى إدخال اسم المستخدم وكلمة المرور"); 
+                return; 
+            }
+
+            if (usersDB[user]) {
+                if (usersDB[user].pin !== pin) { 
+                    alert("كلمة المرور غير صحيحة لهذا المستخدم!"); 
+                    return; 
+                }
+            } else {
+                usersDB[user] = { pin: pin, requests: [] };
+            }
+
+            localStorage.setItem("siteUsersDB", JSON.stringify(usersDB));
+            loggedInUser = user;
+            localStorage.setItem("loggedInUser", loggedInUser);
+            
+            document.getElementById("authUsername").value = "";
+            document.getElementById("authPin").value = "";
+            
+            closeAuth();
+
+            if (pendingAnimeIndex !== null) { 
+                toggleRequest(pendingAnimeIndex); 
+                pendingAnimeIndex = null; 
+            }
+        }
+
+        function closeAuth() {
+            document.getElementById("authPage").style.display = "none";
+            document.getElementById("mainPage").style.display = "block";
+            updateUI();
+        }
+
+        function showChangePassPage() {
+            document.getElementById("mainPage").style.display = "none";
+            document.getElementById("changePassPage").style.display = "block";
+        }
+
+        function closeChangePassPage() {
+            document.getElementById("oldPassword").value = "";
+            document.getElementById("newPassword").value = "";
+            document.getElementById("confirmNewPassword").value = "";
+            document.getElementById("changePassPage").style.display = "none";
+            document.getElementById("mainPage").style.display = "block";
+        }
+
+        function handleChangePassword() {
+            const oldPass = document.getElementById("oldPassword").value;
+            const newPass = document.getElementById("newPassword").value;
+            const confirmPass = document.getElementById("confirmNewPassword").value;
+
+            if (!oldPass || !newPass || !confirmPass) {
+                alert("يرجى ملء جميع الحقول!");
+                return;
+            }
+
+            if (usersDB[loggedInUser].pin !== oldPass) {
+                alert("كلمة المرور القديمة غير صحيحة!");
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                alert("كلمة المرور الجديدة غير متطابقة مع التأكيد!");
+                return;
+            }
+
+            usersDB[loggedInUser].pin = newPass;
+            localStorage.setItem("siteUsersDB", JSON.stringify(usersDB));
+
+            alert("تم تغيير كلمة المرور بنجاح!");
+            closeChangePassPage();
+        }
+
+        function logoutUser() {
+            loggedInUser = null;
+            localStorage.removeItem("loggedInUser");
+            updateUI();
+        }
+
+        function openAdminPanel() {
+            const inputPass = prompt("أدخل رمز المرور للوحة الأدمن:");
+            if (inputPass === PASSCODE) {
+                document.getElementById("mainPage").style.display = "none";
+                document.getElementById("adminPage").style.display = "block";
+                renderAnimeList();
+                renderUsersTable();
+            } else if (inputPass !== null) {
+                alert("رمز المرور غير صحيح!");
+            }
+        }
+
+        function closeAdminPanel() {
+            document.getElementById("adminPage").style.display = "none";
+            document.getElementById("mainPage").style.display = "block";
+            resetAdminForm();
+            updateUI();
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    currentImageBase64 = evt.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveAnime() {
+            const name = document.getElementById("animeName").value.trim();
+            const seasons = document.getElementById("animeSeasons").value.trim();
+            const size = document.getElementById("animeSize").value;
+            const sof = document.querySelector('input[name="sofOption"]:checked').value;
+
+            if (!name || !seasons || !size) {
+                alert("يرجى ملء كافة حقول بيانات الأنمي!");
+                return;
+            }
+
+            let animeData = {
+                name: name,
+                seasons: seasons,
+                size: size,
+                sof: sof,
+                image: currentImageBase64 || (editIndex !== null ? animeArray[editIndex].image : ""),
+                requests: editIndex !== null ? animeArray[editIndex].requests : 0
+            };
+
+            if (editIndex !== null) {
+                animeArray[editIndex] = animeData;
+                editIndex = null;
+            } else {
+                animeArray.push(animeData);
+            }
+
+            localStorage.setItem("siteAnimeList", JSON.stringify(animeArray));
+            resetAdminForm();
+            renderAnimeList();
+        }
+
+        function startEditAnime(index) {
+            let anime = animeArray[index];
+            editIndex = index;
+            document.getElementById("animeName").value = anime.name;
+            document.getElementById("animeSeasons").value = anime.seasons;
+            document.getElementById("animeSize").value = anime.size;
+            if (anime.sof === "Sd card") {
+                document.getElementById("sofSd").checked = true;
+            } else {
+                document.getElementById("sofFlash").checked = true;
+            }
+            currentImageBase64 = anime.image || "";
+            document.getElementById("publishBtn").innerText = "تحديث الأنمي";
+            document.getElementById("cancelEditBtn").style.display = "inline-block";
+        }
+
+        function resetAdminForm() {
+            editIndex = null;
+            currentImageBase64 = "";
+            document.getElementById("animeName").value = "";
+            document.getElementById("animeSeasons").value = "";
+            document.getElementById("animeSize").value = "";
+            document.getElementById("animeImage").value = "";
+            document.getElementById("sofSd").checked = true;
+            document.getElementById("publishBtn").innerText = "إضافة الأنمي";
+            document.getElementById("cancelEditBtn").style.display = "none";
+        }
+
+        function deleteSingleAnime(index) {
+            if (confirm("هل أنت متأكد من حذف هذا الأنمي؟")) {
+                let deletedName = animeArray[index].name;
+                animeArray.splice(index, 1);
+                
+                for (let user in usersDB) {
+                    if (usersDB[user].requests) {
+                        usersDB[user].requests = usersDB[user].requests.filter(req => req !== deletedName);
+                    }
+                }
+                
+                localStorage.setItem("siteAnimeList", JSON.stringify(animeArray));
+                localStorage.setItem("siteUsersDB", JSON.stringify(usersDB));
+                renderAnimeList();
+            }
+        }
+    </script>
+</body>
+</html>
